@@ -1,11 +1,11 @@
 ---
 name: submit
 description: "Push committed work to GitHub and create or update its pull requests: one PR for a branch, or one per layer for a stack created with the gh-stack CLI extension. Use when the user says open a PR, raise this for review, put this up, push this up, submit the stack, open the PRs, or mark them ready. Opens drafts by default, writes the title and body, and assigns the author. Does not commit, which pr:commit does, and never merges."
-compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.1.0 for stacks only
+compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.3.0"
-  tested-against: gh-stack v0.1.0
+  version: "0.4.0"
+  tested-against: gh-stack v0.3.0
 ---
 
 # Submit
@@ -54,9 +54,9 @@ already has a PR. An open PR means this run updates it rather than creating one;
 or closed one means `gh pr create` opens a second PR on the same branch, so say so and
 confirm before continuing.
 
-**Stack mode.** `gh stack view --json`. Record `trunk`, and each branch with its `pr` and
-`isMerged`. Branches without a `pr` are the ones that will be created. v0.1.0 does not
-emit a `head` field per branch, whatever older docs show. Do not parse one.
+**Stack mode.** `gh stack view --json`. Record `trunk`, and each branch's `name`, `pr` and
+`isMerged`. Branches without a `pr` are the ones that will be created. `head` is optional
+and usually absent, so do not rely on it.
 
 **Confirm each recorded PR is actually this stack's.** For every branch that has a `pr`,
 check its base is the layer below, or `trunk` for the bottom layer:
@@ -70,7 +70,7 @@ rather than a PR this stack opened: `gh stack view` binds a layer to any open PR
 branch has the same name, so a layer reusing a name from an abandoned stack inherits that
 stack's PR. Submitting then pushes unrelated commits onto it and retargets its base, which
 step 4 does silently because updating existing PRs is its normal job. Recovering means
-renaming the layer, which `pr:commit` covers, and hand-editing `.git/gh-stack`.
+renaming the layer, which `pr:commit` covers, and hand-editing the stack file.
 
 ### 2. Draft the titles and bodies
 
@@ -125,14 +125,17 @@ gh pr edit <number> --title "..." --body-file <dir>/body.md
 Single mode has no attribution block to remove, so step 5 does not apply to it. Never add
 one either: no generated-with footer, no tool credit.
 
-**Stack mode.**
+**Stack mode.** First run the remote check in `../../references/stack-push.md`, relative
+to this skill's directory. `submit` force-pushes every layer, so a commit a collaborator
+pushed to one is otherwise lost without a warning. Then:
 
 ```bash
 gh stack submit --auto          # add --open only when the user asked for ready
 ```
 
-`--auto` is required. Without it the command prompts for a title per PR and hangs. Add
-`--remote <name>` if the repo has several remotes.
+Pass `--auto`. In a terminal, `submit` otherwise opens an editor for every title and body;
+without one it takes the generated text anyway. Add `--remote <name>` if the repo has
+several remotes. The push is atomic: every layer updates or none does.
 
 Stacked PRs are in public preview, so treat availability as given. Expect exit 0 and one
 PR per unmerged layer, with each base pointing at the layer below.
@@ -145,8 +148,7 @@ For each PR created in step 4:
 gh pr edit <number> --title "..." --body-file <tmpfile> --add-assignee @me
 ```
 
-Skip PRs that already existed unless the user asked to refresh them, except for the
-attribution block below: strip that from every PR the run touched, refreshed or not. Leave
+Leave PRs that already existed alone unless the user asked to refresh them. Leave
 the temp directory where it is: an `rm -rf` outside the repo can raise a permission prompt
 and stall the run, and `mktemp -d` gave the run a path of its own that nothing else will
 collide with.
@@ -155,39 +157,19 @@ collide with.
 in nobody's list of work to chase. Use `@me` rather than a login: it resolves to whoever
 authenticated `gh`, which is the person who opened the PR, and keeps the skill portable.
 
-**Drop the CLI attribution, keep anything a person or a bot wrote.** The body is not empty
-when `submit` creates it. It holds the auto-generated prose from the commits, a `---`
-separator, and a `<sub>Stack created with GitHub Stacks CLI</sub>` line. None of that is
-worth keeping: the prose is superseded by the body drafted in step 2, and the `<sub>` line
-is attribution and a feedback link, not stack navigation. Navigation comes from the stack
-object `submit` creates on GitHub, which the web UI renders whether or not the line is
-there.
-
-The separator is worse than clutter. `submit` appends it directly under the last line of
-prose, and a `---` on the line after a paragraph is a setext heading in GitHub Markdown,
-so the closing paragraph renders as a giant bold title. Delete the separator and the
-`<sub>` line together, as one block:
-
-```
----
-
-<sub>Stack created with <a href="https://github.com/github/gh-stack">GitHub Stacks CLI</a> • <a href="https://gh.io/stacks-feedback">Give Feedback 💬</a></sub>
-```
-
-`submit` re-appends this on every run, so a body written before or during step 4 gets it
-back. Strip it after the last `gh stack submit` of the run, and check it is gone rather
-than assuming the edit took:
+**What `submit` leaves in the body.** It writes a body only when it creates a PR: the prose
+from the commits, a `---` rule, and a `<sub>Stack created with GitHub Stacks CLI</sub>`
+attribution line, or the repository's PR template in place of all three. Replacing the body
+once in this step removes the attribution for good. Later `submit` and `sync` runs change
+only the base of an existing PR, never its body. Check the edit took rather than assuming
+it did:
 
 ```bash
 gh pr view <number> --json body --jq .body | grep -c 'gh-stack'   # expect 0
 ```
 
-The same applies after `pr:sync` or any later `submit` on an existing PR: the block
-returns and the heading breakage returns with it.
-
-Review bot blocks fenced in `<!-- -->` are the exception, in both modes. Those are
-somebody's output and a plain `--body-file` destroys them, which no later `submit` or
-`sync` undoes.
+When refreshing an existing PR, in either mode, keep review bot blocks fenced in
+`<!-- -->`. Those are somebody's output and a plain `--body-file` destroys them.
 
 Do not assume a position for any of these. The generated layout has varied between
 versions, so find the blocks rather than slicing by line number:
@@ -278,9 +260,8 @@ did.
 **Exit 4, GitHub API failure.** Check `gh auth status` and retry once. Do not rewrite the
 command.
 
-**A push is rejected.** In stack mode `submit` is not atomic, so earlier branches may
-already be pushed; fix the rejected branch and rerun the same command, which is safe to
-repeat. In single mode a rejection means the remote branch moved, which is `pr:sync`, not
+**A push is rejected.** In stack mode the push is atomic, so no branch was updated; fix
+the rejected branch and rerun the same command, which is safe to repeat. In single mode a rejection means the remote branch moved, which is `pr:sync`, not
 a `--force` away.
 
 **`pull request already exists` from `gh pr create`.** The branch has an open PR. Push to
