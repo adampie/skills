@@ -1,11 +1,11 @@
 ---
 name: commit
 description: "Commit a working tree onto a branch ready for review: one branch when the change is one pull request, or an ordered stack of branches when it needs layers, using the gh-stack GitHub CLI extension. Use when the user says commit this, commit this sensibly, put this on a branch, get this ready for review, or wants uncommitted work turned into stacked PRs with commit this as a stack, split this into layers, break this up for review. Also adds a layer on top of an existing stack. Does not push or open pull requests, which pr:submit does."
-compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.1.0 for stacks only
+compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.2.0"
-  tested-against: gh-stack v0.1.0
+  version: "0.3.0"
+  tested-against: gh-stack v0.3.0
 ---
 
 # Commit
@@ -26,17 +26,20 @@ Check all of these before touching anything. Report the reason and stop.
 | Mid-flight git operation | the marker loop below prints anything |
 | Extension missing, stacks only | `gh extension list` has no `gh stack` |
 
-Test the markers one at a time rather than with a glob:
+Test the markers one at a time, and ask git for their paths:
 
 ```bash
-for m in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-apply rebase-merge gh-stack-rebase-state; do
-  [ -e ".git/$m" ] && echo "in progress: $m"
+for m in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-apply rebase-merge; do
+  [ -e "$(git rev-parse --git-path "$m")" ] && echo "in progress: $m"
 done
+[ -e "$(git rev-parse --git-common-dir)/gh-stack-rebase-state" ] && echo "in progress: gh-stack rebase"
 ```
 
-Silence means clear. A bare `ls .git/MERGE_HEAD .git/rebase-*` is not equivalent: in
-zsh an unmatched `.git/rebase-*` aborts the command before `ls` runs, so it prints
-`no matches found` and checks none of the paths, including ones that do exist.
+Silence means clear. Testing `.git/<marker>` directly finds nothing in a linked worktree,
+even mid-rebase: there `.git` is a file, git keeps these markers per worktree, and
+gh-stack keeps its rebase state in the shared git directory. A glob such as
+`ls .git/rebase-*` is no better: in zsh an unmatched glob aborts the command before `ls`
+runs.
 
 The rebase markers matter because splitting hunks part-way through a rebase writes
 commits onto a detached intermediate state that the rebase then discards.
@@ -157,8 +160,9 @@ Pick the path from what `gh stack view --json` returned in step 1.
 | On the top branch | `gh stack add <next-layer>` per layer |
 | Not on the top branch | `gh stack top` first, or hand to `pr:sync` if the change belongs lower |
 
-Always pass the branch name. Bare `gh stack init` and `gh stack add` open a prompt and
-hang. Names are used verbatim, so `gh stack add refactor/foo` creates `refactor/foo`.
+Always pass the branch name. Without one, `gh stack init` exits 5 and `gh stack add`
+exits 1 when there is no terminal, and both open a prompt when there is. Names are used
+verbatim, so `gh stack add refactor/foo` creates `refactor/foo`.
 
 **Check every name is free first, locally and on the remote.** Pick another name and tell
 the user if either check hits:
@@ -175,7 +179,7 @@ check when `git remote` prints nothing. A hardcoded `origin` in a repo without o
 
 `gh stack add` happily creates a layer whose name matches an abandoned remote branch from
 an earlier stack, and `gh stack view` then binds that layer to the old branch's open PR by
-name alone, writing the PR number into `.git/gh-stack` even though the two histories share
+name alone, writing the PR number into the stack file even though the two histories share
 nothing but trunk. Nothing warns you. `pr:submit` reads that record, treats the PR as this
 stack's own, and pushes the new commits over it. Reusing a name from a stack you abandoned
 is the common way in.
@@ -270,18 +274,20 @@ git checkout -b store-get && git add config.yaml internal/store.go \
 **`can only add branches to the top of the stack` (exit 5).** You are mid-stack. Run
 `gh stack top` to add above, or use `pr:sync` to change a lower layer properly.
 
-**Exit 6, branch belongs to multiple stacks.** Check out a branch that is in one stack
-only, then retry.
+**Exit 6, cannot choose a stack.** The branch belongs to several stacks. Check out a
+branch that is in one stack only, then retry.
 
 **`gh: unknown command "stack"`.** Install it pinned:
-`gh extension install github/gh-stack --pin v0.1.0`. Only stacks need it; a single branch
-is plain git.
+`gh extension install github/gh-stack --pin v0.3.0`. Where a package manager owns the gh
+extensions directory, as Nix's `programs.gh.extensions` does, that command fails; add
+`gh-stack` there instead. Only stacks need it; a single branch is plain git.
 
 **Never rename a stacked branch with `git branch -m`.** There is no `gh stack rename`, and
 the extension does not notice: the old name stays in the stack as a layer with no commits,
-and the renamed branch drops out of the stack entirely. The state lives in `.git/gh-stack`,
-a JSON file keyed by branch name, so recovery means editing that file by hand to rename
-the entry. Get the name right at creation instead.
+and the renamed branch drops out of the stack entirely. The state lives in `gh-stack`, a
+JSON file in the shared git directory (`git rev-parse --git-common-dir`) that lists
+branches by name, so recovery means editing that file by hand to rename the entry. Get the name right at creation instead.
 
-**A prompt appears and the run hangs.** A command was called without its argument. Every
-`init`, `add`, and `checkout` needs an explicit branch name.
+**`interactive input required` (exit 5) or `could not read branch name` (exit 1).** A
+command was called without its argument. Every `init`, `add`, and `checkout` needs an
+explicit branch name.
