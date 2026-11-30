@@ -51,33 +51,28 @@ body when that breaks the length limit the check imposes.
 
 ## Body
 
-Why first, in one or two sentences, then what changed as one-line bullets.
-British English, no em-dashes, no hype.
+A reviewer can read the diff. The body says why the change exists. British English, no
+em-dashes, no hype.
 
-- **Aim for 100 words and stop at 200.** A reviewer should take it in without
-  scrolling. Past that, reviewers skim and the detail is wasted anyway.
-- **Cut anything the diff already says.** No file-by-file walkthrough, no
-  narrating a rename, no "added a test" beside a visible test file.
-- **Delete any sentence that would be true of a different PR.** "Improves
-  reliability" and "follows best practice" pass no such test. Neither does a
-  sentence explaining why the change matters in general terms.
-- **No headings under 200 words.** On a short body they are decoration. Three
-  or more genuine sections earn them.
-- **Backticks only for text the reader would type:** a command, a flag, a path.
-  Not skill names, not concepts, not ordinary words that happen to name a tool.
-  Monospace breaks the line visually, so a body where every third phrase is
-  grey reads worse than one with none. Write "there is no push skill", not
-  "there is no `push` skill". At most five spans and one code block; past that,
-  cut the ones naming things rather than text to type.
-- **Link rather than retell.** Point at the commit, issue, or run. Detail
-  belongs in commit messages, and repeating it in the body means two copies to
-  keep in step.
-- **Limitations,** one line, when a reader would otherwise be surprised.
-  Honest beats complete.
-- **Proof,** one line, only if there was a real run. Never pad with "it
-  compiles" or "lint is clean". No proof is better than manufactured proof.
-- **No process narration and no tool attribution.** Not "This PR...", not
-  "Claude has...", and no generated-with footer.
+- **Open with why,** in one to three sentences: the problem, the motivation, or what was
+  broken. A reader who stops there should know whether the change is worth making.
+- **Say what changed only where the diff does not show it,** in a sentence: a behaviour
+  change a caller would miss, or a choice between two approaches. Never a file-by-file
+  walkthrough, a bullet list of changes, or "added a test" beside a visible test file.
+- **Aim for under 100 words; 150 is the limit.** Past that, reviewers skim and the detail
+  is wasted anyway.
+- **Delete any sentence that would be true of a different PR.** "Improves reliability"
+  and "follows best practice" pass no such test.
+- **No headings or tables.** A body this short has no sections to separate.
+- **Backticks only for text the reader would type:** a command, a flag, a path. Not skill
+  names, not concepts, not ordinary words that happen to name a tool. At most five spans
+  and one code block.
+- **Link rather than retell.** Point at the commit, issue, or run. Detail belongs in
+  commit messages.
+- **Verification,** one line, only if there was a real run: the command and what it
+  showed, naming anything unverified. No proof is better than manufactured proof.
+- **No process narration and no tool attribution.** Not "This PR...", not "Claude
+  has...", and no generated-with footer.
 
 ## Repository templates
 
