@@ -1,11 +1,11 @@
 ---
 name: sync
 description: "Bring a pull request branch or a whole stack up to date with trunk, absorb merged work, and make changes to a layer below the current one, using git rebase or gh stack sync. Use when the user says sync this, rebase onto main, main moved, my PR merged, update the branch, my branch is behind, resolve these conflicts, or when a change belongs in a branch below the one they are on. Handles rebase conflicts. Does not create pull requests, which pr:submit does."
-compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.1.0 for stacks only
+compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.2.0"
-  tested-against: gh-stack v0.1.0
+  version: "0.3.0"
+  tested-against: gh-stack v0.3.0
 ---
 
 # Sync
@@ -29,18 +29,22 @@ otherwise. The rest of this skill marks which steps belong to which.
 | --- | --- |
 | Not a git repo | `git rev-parse --is-inside-work-tree` fails |
 | On the trunk | current branch equals the default branch, or the stack's `trunk` |
-| Mid-flight git operation | a marker below exists and `.git/gh-stack-rebase-state` does not |
+| Mid-flight git operation | a git marker below prints and the gh-stack line does not |
 
 ```bash
-for m in gh-stack-rebase-state MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-apply rebase-merge; do
-  [ -e ".git/$m" ] && echo "in progress: $m"
+[ -e "$(git rev-parse --git-common-dir)/gh-stack-rebase-state" ] && echo "in progress: gh-stack rebase"
+for m in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-apply rebase-merge; do
+  [ -e "$(git rev-parse --git-path "$m")" ] && echo "in progress: $m"
 done
 ```
 
-Read `gh-stack-rebase-state` first, because a gh-stack rebase in flight leaves
-`.git/rebase-merge` alongside it. Judge on the other markers alone and you refuse the one
-state you are meant to pick up. Test them one at a time: in zsh an unmatched
-`.git/rebase-*` glob aborts the command before `ls` runs, checking nothing.
+Read the gh-stack line first, because a gh-stack rebase in flight leaves `rebase-merge`
+alongside it. Judge on the other markers alone and you refuse the one state you are meant
+to pick up. Ask git for the paths rather than testing `.git/<marker>`: in a linked
+worktree `.git` is a file, git keeps these markers per worktree, and gh-stack keeps its
+rebase state in the shared git directory. A gh-stack rebase started in one worktree
+therefore blocks every other worktree with exit 7. Test the markers one at a time: in zsh
+an unmatched glob aborts the command before it runs.
 
 A half-finished merge, cherry-pick, revert, or plain `git rebase` is a refusal: say which
 and stop. A gh-stack rebase is not. Resume that one: resolve the conflicts per step 4,
@@ -93,6 +97,10 @@ is reading the branch.
 
 ### 2. Catch up a stack
 
+Run the remote check in `../../references/stack-push.md`, relative to this skill's
+directory, first: `sync` force-pushes the layers it rebases, so a commit a collaborator
+pushed to one is otherwise lost without a warning.
+
 ```bash
 gh stack sync            # add --prune to delete local branches for merged PRs
 ```
@@ -106,8 +114,12 @@ passing it if the user did not say so; it deletes local branches.
 
 **If it reports `Sync aborted`,** the local and remote stacks have diverged and it cannot
 prompt. Nothing was changed. Resolve by unstacking and recreating:
-`gh stack unstack --local`, then `gh stack checkout <stack-number>` to take the remote
-version, or `gh stack init` to rebuild the local one.
+`gh stack unstack --local`, then `gh stack checkout <stack number, PR number or branch>`
+to take the remote version, or `gh stack init` to rebuild the local one.
+
+**If it stops with `rerun with --accept-base-change`,** a PR's base was retargeted on
+GitHub while the layer below it has not merged. Say which base moved and ask before
+passing `--accept-base-change`, which rebases the layer onto the new base.
 
 ### 3. Change a lower layer
 
@@ -128,8 +140,8 @@ repo that has none. Use `--no-trunk` there.
 Commit messages follow `../../references/commit-messages.md`, relative to this skill's
 directory, the same as `pr:commit` uses.
 
-Push the rewritten branches with `gh stack push`, or `pr:submit` if any layer still needs
-a PR. A finished rebase suggests `gh stack submit` regardless; `push` is the right answer
+Push the rewritten branches with `gh stack push` after the remote check in
+`../../references/stack-push.md`, or use `pr:submit` if any layer still needs a PR. A finished rebase suggests `gh stack submit` regardless; `push` is the right answer
 when every layer already has one, since it re-pushes without touching PR bodies.
 
 ### 4. Resolve conflicts
@@ -149,9 +161,10 @@ conflicts. Expect a detached HEAD until the rebase finishes.
 If the resolution is not obvious, `--abort` restores everything. Say what conflicted and
 stop rather than guessing at someone's intent.
 
-`git rerere` is enabled by `gh stack init`, so a conflict resolved once is replayed
-automatically next time. Outside a stack it is off unless the user enabled it; suggest
-`git config rerere.enabled true` rather than setting it for them.
+`gh stack init` and `gh stack rebase` offer to turn on `git rerere` only in an interactive
+terminal; a run without one leaves the setting as it was. If `git config rerere.enabled`
+is not `true`, suggest `git config rerere.enabled true` rather than setting it for the
+user.
 
 ### 5. Report
 
@@ -216,8 +229,8 @@ both.
 **Exit 8, stack is locked.** Another `gh stack` process is writing. Wait and retry; the
 lock times out after 5 seconds.
 
-**Exit 6, branch is in multiple stacks.** Check out a branch that belongs to one stack
-only, then retry.
+**Exit 6, cannot choose a stack or remote.** Check out a branch that belongs to one stack
+only, or pass `--remote <name>` when the repo has several remotes, then retry.
 
 **`no remotes configured` on `rebase --upstack`.** The command fetches even when only
 rebasing upward. Add `--no-trunk` for a local-only realignment.
