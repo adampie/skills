@@ -18,8 +18,9 @@ repo uses one. Inventing one is worse than omitting it.
 
 ## Subject
 
-Imperative, sentence case, under 70 characters, British English, no em-dashes,
-no hype. Describe the change, not the mechanism.
+Imperative, sentence case, British English, no em-dashes, no hype. Aim for 50
+characters, never past 70, counting any type, scope and ticket. Describe the
+change, not the mechanism.
 
 **Be distinguishable.** If the subject could describe ten other commits in this
 repo, sharpen it. "Fix parser bug" is useless to someone scanning the log.

@@ -41,6 +41,7 @@ Then:   plugins/publishing/skills/release-notes/SKILL.md exists
         devenv shell validate-skills passes
         devenv shell validate-manifests passes
         devenv shell validate passes
+        devenv shell validate-versions passes
 ```
 
 Cover the edge cases the trial run exposed, plus at least one deliberate
@@ -49,9 +50,25 @@ path is reachable and the message is intelligible.
 
 ## 3. Baseline comparison
 
-Worth doing once, to establish the skill earns its context cost. Run the same
-request with the skill disabled and enabled, and compare turns to completion,
-corrections needed, and failed tool calls.
+Establishes that the skill earns its context cost. Repeat it when the skill or
+the default model changes. Put the cases in the plugin's `evals/` directory and
+run them with Claude Code 2.1.269 or later:
+
+```bash
+claude plugin eval PLUGIN_DIR --allow-tools Bash Write Edit --no-publish
+```
+
+It runs each case three times with the plugin and three times without, on the
+user's own account, and reports the difference in score. Say how many runs that
+is before starting. The first run in an untrusted directory needs a terminal, so
+ask the user to run it once and answer the trust prompt.
+
+Grant only the tools the cases need. Add `--scaffold` only for cases whose
+fixture scripts were written in-house, because it runs them as the current user.
+`claude plugin eval init` helps write the first cases.
+
+To compare by hand, run the same request with the skill disabled and enabled.
+Compare turns to completion, corrections needed, and failed tool calls.
 
 If the skill does not measurably beat the baseline, the problem is usually
 that it encodes what the model already knew. Cut it back to the parts that

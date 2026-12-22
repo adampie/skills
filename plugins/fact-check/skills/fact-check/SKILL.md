@@ -4,7 +4,7 @@ description: "Fact-checks factual claims against live web sources and against th
 compatibility: Requires WebSearch and WebFetch for external claims; Read, Grep, Glob and Bash for claims about a repository
 metadata:
   author: adampie
-  version: "0.2.0"
+  version: "0.2.1"
 ---
 
 # Fact check
@@ -101,7 +101,7 @@ true in one and false in the other.
 | --- | --- |
 | A document, file or pasted article | Read it in full first, then extract |
 | "fact-check what you just said" | Claude's previous message, quoted from the transcript |
-| "fact-check this conversation" | Statements of fact from both sides, Adam's included |
+| "fact-check this conversation" | Statements of fact from both sides, the user's included |
 | A single typed claim | That claim alone |
 | A README, design doc or ADR in the repo | Read it in full, then route each claim by the table above |
 | "check the docs still match the code" | Every behavioural claim the doc makes, traced to the code |
@@ -110,9 +110,11 @@ true in one and false in the other.
 Quote each claim verbatim. Paraphrasing while extracting is how a claim gets
 checked in a weaker form than it was made.
 
-State the count before gathering anything, split by where each claim will be
-settled. A long document is dozens of searches, so if the web count runs past
-roughly fifteen, say so and confirm the scope first.
+Before the first search or code read, send the user one line with the count,
+split by where each claim will be settled, such as `8 claims: 2 web, 6 repo`.
+Where the claims are about code, the line also names the tree, as in "Checking
+against `main` at 7949a10". A long document is dozens of searches, so if the web
+count runs past roughly fifteen, say so and confirm the scope first.
 
 Repo claims are not counted against that threshold. A trace costs more than a
 search and is worth more, so the answer to a large number of them is to take
@@ -266,9 +268,10 @@ Close with a tally and the date the check speaks for:
 ```
 
 Count in the verdict order above and drop any category holding nothing. A run
-with an unsourced claim reads `... 1 no source, 2 false`.
+with an unsourced claim reads `... 2 false, 1 no source`.
 
-Put the tally first instead when there are more than five claims. The date
+Put the tally first instead when there are more than five claims, and settle
+every verdict before writing it so that it matches the marks below. The date
 matters because a verdict on a present-tense claim expires, and a report read
 six months from now should say what it was current against.
 
@@ -296,6 +299,8 @@ unsafe limitations", "Stack Overflow developer survey most admired language
 history", "Linux kernel Rust support status 2026".
 
 ```
+6 claims: 2 true, 2 partly true, 2 false. Checked 4 August 2026.
+
 ✗ Rust "was first released in 2016"
    2010: announced at the Mozilla Annual Summit, initial git commit
    16 June 2010. blog.rust-lang.org
@@ -322,8 +327,6 @@ history", "Linux kernel Rust support status 2026".
 ✓ Rust "by Mozilla"   blog.mozilla.org
 
 ✓ Rust "reached version 1.0 in 2015"   blog.rust-lang.org
-
-6 claims: 2 true, 2 partly true, 2 false. Checked 4 August 2026.
 ```
 
 Two things this example turns on. "By Mozilla" is split off from the release

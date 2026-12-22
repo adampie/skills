@@ -4,7 +4,7 @@ description: "Push committed work to GitHub and create or update its pull reques
 compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.4.0"
+  version: "0.4.1"
   tested-against: gh-stack v0.3.0
 ---
 
@@ -137,8 +137,8 @@ Pass `--auto`. In a terminal, `submit` otherwise opens an editor for every title
 without one it takes the generated text anyway. Add `--remote <name>` if the repo has
 several remotes. The push is atomic: every layer updates or none does.
 
-Stacked PRs are in public preview, so treat availability as given. Expect exit 0 and one
-PR per unmerged layer, with each base pointing at the layer below.
+Stacked PRs are generally available on github.com, so treat availability as given. Expect
+exit 0 and one PR per unmerged layer, with each base pointing at the layer below.
 
 ### 5. Apply the real titles and bodies (stack mode)
 
@@ -253,9 +253,9 @@ https://github.com/owner/repo/pull/1
 
 ## Failure modes
 
-**Exit 9, stacked PRs unavailable.** Rare, since the feature is in public preview. Report
-it and stop. Do not collapse the layers into one PR; that discards the work `pr:commit`
-did.
+**Exit 9, stacked PRs unavailable.** Rare, since stacked PRs are generally available on
+github.com. Report it and stop. Do not collapse the layers into one PR; that discards the
+work `pr:commit` did.
 
 **Exit 4, GitHub API failure.** Check `gh auth status` and retry once. Do not rewrite the
 command.

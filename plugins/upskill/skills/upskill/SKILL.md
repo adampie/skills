@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires devenv and a repository containing .claude-plugin/marketplace.json
 metadata:
   author: adampie
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Upskill
@@ -85,25 +85,32 @@ Constraints worth respecting, in full in `references/spec.md`:
 
 ## Step 4: validate
 
+A change to an existing plugin must raise `version` in its `plugin.json`,
+because installed copies update only when it changes. Where its SKILL.md files
+carry `metadata.version`, set each to the same value.
+
 Run the checkers directly, which works in any target repository:
 
 ```bash
 uv run SKILL_DIR/scripts/validate_skill.py TARGET_REPO/plugins/PLUGIN/skills/SKILL
 uv run SKILL_DIR/scripts/validate_manifests.py TARGET_REPO
 claude plugin validate TARGET_REPO --strict
+claude plugin validate TARGET_REPO/plugins/PLUGIN --strict
 ```
 
-In a repository that defines the tasks, as this one does, the same three are:
+In a repository that defines the tasks, as this one does, run these instead:
 
 ```bash
 devenv shell validate-skills     # every SKILL.md against the format rules
 devenv shell validate-manifests  # manifests against the published JSON Schemas
 devenv shell validate            # claude plugin validate
+devenv shell validate-versions   # every changed plugin raises its version
 ```
 
-All three must pass before the skill is committed. `claude plugin validate`
-never opens SKILL.md, and it walks only the plugins the marketplace already
-lists, so the other two cover what it does not see.
+All of them must pass before the skill is committed. On the marketplace root,
+`claude plugin validate` reads only the manifests of the plugins it lists. On a
+plugin directory it also reads each SKILL.md, but it does not apply the format
+rules that `validate_skill.py` does.
 
 ## Step 5: test
 

@@ -26,6 +26,10 @@ By hand, create `plugins/<name>/.claude-plugin/plugin.json` with `$schema`,
 under `skills/<skill>/SKILL.md`, then register the plugin in
 `marketplace.json`.
 
+A change to a skill must raise `version` in its `plugin.json`, because installed
+copies update only when the version does. Set `metadata.version` in each of the
+plugin's `SKILL.md` files to match.
+
 Release with `claude plugin tag`, which checks that `plugin.json` and the
 marketplace entry agree before creating the tag.
 
@@ -34,35 +38,42 @@ marketplace entry agree before creating the tag.
 Tooling comes from nixpkgs, pinned by `devenv.lock`. Inside `devenv shell`:
 
 ```sh
-validate            # marketplace manifest and every plugin it registers
+validate            # marketplace manifest and every plugin directory
 validate-manifests  # the same manifests against the published schemas
 validate-skills     # every SKILL.md against the Agent Skills spec
+validate-versions   # every changed plugin raises its version
 audit-workflows     # audit the GitHub Actions workflows with zizmor
 ```
 
-`devenv test` runs the three validate scripts.
+`devenv test` runs the four validate scripts.
 
-The three validate scripts check different things:
+The four validate scripts check different things:
 
-- `validate` runs `claude plugin validate`, which reads the manifests and never
-  opens `SKILL.md`.
+- `validate` runs `claude plugin validate` on the marketplace root, which reads
+  only the manifests, and then on each plugin directory, which also reads each
+  `SKILL.md`.
 - `validate-manifests` checks the manifests against the
   [marketplace](https://www.schemastore.org/claude-code-marketplace.json) and
   [plugin](https://www.schemastore.org/claude-code-plugin-manifest.json)
   JSON Schemas, the ones editors use, and adds the cross-file rules no schema
   can express: registered sources exist, names match their directories, and no
-  plugin directory is left unregistered. `claude plugin validate` walks only
-  the plugins the marketplace lists, so an unregistered directory is invisible
-  to it.
+  plugin directory is left unregistered. On the root,
+  `claude plugin validate` walks only the plugins the marketplace lists, so an
+  unregistered directory is invisible to it.
 - `validate-skills` checks each skill against the Agent Skills format rules.
+- `validate-versions` compares each plugin with the merge base with
+  `origin/main`, or with the previous commit on a push to `main`. It ignores
+  each plugin's own `evals/` directory, and fails when a plugin changed and its
+  version did not go up.
 
-The last two run the checkers bundled with the `upskill` skill. Skill rules are
-shared with the scaffolder, so a generated skill cannot fail validation on
-creation. The schemas are vendored under the skill's `assets/schemas/` because
-the schemastore URLs are unversioned; refresh them with the commands in
+`validate-manifests` and `validate-skills` run the checkers bundled with the
+`upskill` skill. Skill rules are shared with the scaffolder, so a generated
+skill cannot fail validation on creation. The schemas are vendored under the
+skill's `assets/schemas/` because the schemastore URLs are unversioned; refresh
+them with the commands in
 `plugins/upskill/skills/upskill/scripts/validate_manifests.py`, run from that
 script's skill directory.
 
-CI runs these same scripts. All three validate scripts run on pull requests and
+CI runs these same scripts. All four validate scripts run on pull requests and
 pushes to `main`; `audit-workflows` runs only when a workflow or `devenv.lock` changes,
 and in CI it gets a token, so it can run online audits a local run skips.

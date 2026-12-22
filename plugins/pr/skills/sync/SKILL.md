@@ -1,10 +1,10 @@
 ---
 name: sync
 description: "Bring a pull request branch or a whole stack up to date with trunk, absorb merged work, and make changes to a layer below the current one, using git rebase or gh stack sync. Use when the user says sync this, rebase onto main, main moved, my PR merged, update the branch, my branch is behind, resolve these conflicts, or when a change belongs in a branch below the one they are on. Handles rebase conflicts. Does not create pull requests, which pr:submit does."
-compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.3.0 for stacks only
+compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.3.0"
+  version: "0.4.1"
   tested-against: gh-stack v0.3.0
 ---
 
@@ -74,7 +74,7 @@ the one place this skill force-pushes, it is `--force-with-lease` and never `--f
 it happens only after the user confirms:
 
 ```bash
-git range-diff <remote>/<branch>...HEAD    # every commit should pair up
+git range-diff <remote>/<branch>...HEAD    # every commit on the left should pair up
 git push --force-with-lease
 ```
 
@@ -127,9 +127,20 @@ Stack mode only. Do not patch around a missing lower-layer change from the branc
 happen to be on. It lands the diff in the wrong PR and leaves the lower PR incomplete.
 
 ```bash
-gh stack down            # or: gh stack checkout <branch>, gh stack bottom
-git add <paths>
+gh stack down \
+  && git add <paths> \
+  && betterleaks git --staged --verbose --redact --no-banner
+```
+
+Use `gh stack checkout <branch>` or `gh stack bottom` in place of `gh stack down` when the
+layer is further down. Stop on a finding and handle it as `pr:commit` does. When the scan
+exits 0, commit in a separate call:
+
+```bash
 git commit -m "..."
+```
+
+```bash
 gh stack rebase --upstack
 gh stack top             # or: gh stack checkout <branch you came from>
 ```
@@ -181,7 +192,8 @@ $ gh stack down
 ✓ Checked out store-get, 1 branch down
 ```
 
-Write the validation there, commit it, then replay everything above:
+Write the validation there, stage and scan it, commit it in a separate call, then
+replay everything above:
 
 ```
 $ gh stack rebase --upstack
@@ -216,7 +228,8 @@ $ git range-diff origin/store-get...HEAD
 1:  e1fe8c9 = 1:  7c4a02b Add Store.Get to look up a user by ID
 ```
 
-Both commits pair with `=`, so nothing is being dropped, and the push is safe to confirm.
+The branch's commit pairs with `=`, so nothing is being dropped, and the push is safe to
+confirm. A line starting `-:` is a commit that came in from trunk, and is expected.
 
 ## Failure modes
 
