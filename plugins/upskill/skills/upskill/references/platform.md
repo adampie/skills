@@ -31,14 +31,14 @@ are not affected.
 
 Every enabled skill's metadata sits in the system prompt for the whole
 conversation, and the model chooses between skills on `description` alone.
-Anthropic's guidance assumes selection across 100+ skills, so the binding
-constraint is descriptions that distinguish themselves rather than a count.
-Group related skills into plugins users can enable selectively.
+Distinct descriptions matter most. Once the listing passes 1% of the context
+window, Claude Code drops the descriptions of the least used skills, so keep
+them short. Group related skills into plugins users can enable selectively.
 
 ## Distribution
 
 Beyond this repository's plugin marketplace, skills can be zipped and uploaded
 through Claude.ai settings, deployed organisation-wide by an administrator, or
 attached to API requests via `container.skills`, which requires the code
-execution beta. The plugin marketplace this repository uses is the path that
+execution tool. The plugin marketplace this repository uses is the path that
 needs no manual upload step.

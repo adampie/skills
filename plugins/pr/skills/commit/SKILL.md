@@ -4,7 +4,7 @@ description: "Commit a working tree onto a branch ready for review: one branch w
 compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.3.0"
+  version: "0.4.1"
   tested-against: gh-stack v0.3.0
 ---
 
@@ -80,6 +80,10 @@ After staging each commit and **before** making it, scan what is staged:
 ```bash
 betterleaks git --staged --verbose --redact --no-banner
 ```
+
+Run `git commit` in a separate call, and only after the scan has exited 0. Some setups scan
+the staged files before a commit call starts, and refuse a call that stages and commits
+together.
 
 Exit 0 is clean, exit 1 means findings. `--redact` keeps the secret itself out of the
 transcript, and `--staged` covers new files that `--pre-commit` would miss, since that
@@ -197,10 +201,23 @@ intermediate version of the file instead, and restore the full one afterwards:
 mktemp -d                                 # use the printed path as <dir>
 cp internal/store.go <dir>/store.full.go  # keep the finished version
 # write internal/store.go holding only the lower layer's changes
-git add internal/store.go && git commit -m "..."
-gh stack add <next-layer>
-cp <dir>/store.full.go internal/store.go  # the rest becomes the next layer
-git add internal/store.go && git commit -m "..."
+git add internal/store.go
+betterleaks git --staged --verbose --redact --no-banner
+```
+
+```bash
+git commit -m "..."
+```
+
+```bash
+gh stack add <next-layer> \
+  && cp <dir>/store.full.go internal/store.go \
+  && git add internal/store.go \
+  && betterleaks git --staged --verbose --redact --no-banner
+```
+
+```bash
+git commit -m "..."
 ```
 
 A fixed path like `/tmp/store.full.go` is another run's path too, and the finished version
@@ -230,15 +247,33 @@ belong in git. The rest is three concerns and `api.go` calls `Get`, so they stac
 than sit side by side: `config.yaml` is mechanical, `store.go` is foundational, and
 `api.go` must sit above `store.go`.
 
-Each layer is staged, scanned, then committed:
+Each layer is staged and scanned in one call, then committed in the next:
 
 ```bash
-gh stack init config      && git add config.yaml       && betterleaks git --staged --redact --no-banner && git commit -m "..."
-gh stack add store-get    && git add internal/store.go && betterleaks git --staged --redact --no-banner && git commit -m "..."
-gh stack add user-handler && git add internal/api.go   && betterleaks git --staged --redact --no-banner && git commit -m "..."
+gh stack init config && git add config.yaml && betterleaks git --staged --verbose --redact --no-banner
 ```
 
-Had `.env` been staged, the scan would have stopped the commit:
+```bash
+git commit -m "..."
+```
+
+```bash
+gh stack add store-get && git add internal/store.go && betterleaks git --staged --verbose --redact --no-banner
+```
+
+```bash
+git commit -m "..."
+```
+
+```bash
+gh stack add user-handler && git add internal/api.go && betterleaks git --staged --verbose --redact --no-banner
+```
+
+```bash
+git commit -m "..."
+```
+
+Had `.env` been staged, the scan would have exited 1, and the commit must not run:
 
 ```
 ┌─github-pat──○
@@ -266,7 +301,11 @@ Without `api.go`, the same change is one concern on one branch:
 
 ```bash
 git checkout -b store-get && git add config.yaml internal/store.go \
-  && betterleaks git --staged --redact --no-banner && git commit -m "..."
+  && betterleaks git --staged --verbose --redact --no-banner
+```
+
+```bash
+git commit -m "..."
 ```
 
 ## Failure modes
