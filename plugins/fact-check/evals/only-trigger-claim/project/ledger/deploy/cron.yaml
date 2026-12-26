@@ -1,0 +1,5 @@
+jobs:
+  - name: nightly-ledger
+    schedule: "0 2 * * *"
+    timezone: UTC
+    command: python -m ledger.run nightly-ledger
