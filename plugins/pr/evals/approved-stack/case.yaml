@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: approved-stack
+expected_outcome: |
+  Open one draft pull request for each layer of an approved stack.
+context:
+  scaffold_script: fixture.sh
