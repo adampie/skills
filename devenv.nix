@@ -23,7 +23,7 @@
     };
     validate-manifests = {
       description = "Validate the manifests against the published JSON Schemas";
-      exec = ''cd "$DEVENV_ROOT" && uv run plugins/upskill/skills/upskill/scripts/validate_manifests.py .'';
+      exec = ''cd "$DEVENV_ROOT" && uv run scripts/validate_manifests.py .'';
     };
     validate-skills = {
       description = "Validate every SKILL.md against the Agent Skills format rules";
@@ -36,7 +36,7 @@
           exit 1
         fi
         # shellcheck disable=SC2086
-        uv run plugins/upskill/skills/upskill/scripts/validate_skill.py $skills
+        uv run scripts/validate_skill.py $skills
       '';
     };
     validate-versions = {

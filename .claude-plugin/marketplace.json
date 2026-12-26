@@ -18,10 +18,6 @@
     {
       "name": "toil",
       "source": "./plugins/toil"
-    },
-    {
-      "name": "upskill",
-      "source": "./plugins/upskill"
     }
   ]
 }

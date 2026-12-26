@@ -17,7 +17,6 @@ claude plugin install <plugin>@adampie
 | | [`pr:submit`](plugins/pr/skills/submit/SKILL.md) | Pushes and opens or updates the draft pull requests: one for a branch, or one per layer, each based on the layer below. |
 | | [`pr:sync`](plugins/pr/skills/sync/SKILL.md) | Rebases a branch or a stack as trunk moves, absorbs merged layers, and lands a change in a layer below the current one. |
 | [`toil`](plugins/toil) | [`toil:toil`](plugins/toil/skills/toil/SKILL.md) | Reviews the day's activity across whatever is connected (Slack, Linear, Notion, Atuin, Claude Code sessions), logs it privately on your machine, and suggests what to automate by how soon it pays back. |
-| [`upskill`](plugins/upskill) | [`upskill:upskill`](plugins/upskill/skills/upskill/SKILL.md) | Scaffolds a plugin and its `SKILL.md`, registers it in `marketplace.json`, and checks the result against the Agent Skills specification. |
 
 The `pr` skills work on a single branch with plain git and `gh`. Stacked pull
 requests additionally need the [`github/gh-stack`](https://github.com/github/gh-stack)

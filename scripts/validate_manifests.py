@@ -11,13 +11,14 @@ their directories and marketplace entries, and no plugin directory is left
 unregistered. `claude plugin validate` walks only the plugins the marketplace
 lists, so an unregistered directory is invisible to it.
 
-The schemas are vendored under assets/schemas/ rather than fetched, because
+The schemas are vendored under scripts/schemas/ rather than fetched, because
 the schemastore URLs are unversioned and would make each run depend on
-whatever is published that day. Refresh them by running, from the skill root:
+whatever is published that day. Refresh them by running, from the
+repository root:
 
-    curl -sSo assets/schemas/claude-code-marketplace.json \\
+    curl -sSo scripts/schemas/claude-code-marketplace.json \\
         https://www.schemastore.org/claude-code-marketplace.json
-    curl -sSo assets/schemas/claude-code-plugin-manifest.json \\
+    curl -sSo scripts/schemas/claude-code-plugin-manifest.json \\
         https://www.schemastore.org/claude-code-plugin-manifest.json
 
 Usage:
@@ -32,7 +33,7 @@ from pathlib import Path
 
 from jsonschema import Draft7Validator, FormatChecker
 
-SCHEMA_DIR = Path(__file__).resolve().parent.parent / "assets" / "schemas"
+SCHEMA_DIR = Path(__file__).resolve().parent / "schemas"
 MARKETPLACE_SCHEMA = SCHEMA_DIR / "claude-code-marketplace.json"
 PLUGIN_SCHEMA = SCHEMA_DIR / "claude-code-plugin-manifest.json"
 
