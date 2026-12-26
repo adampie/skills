@@ -82,6 +82,7 @@ schemas are vendored under `scripts/schemas/` because the schemastore URLs are
 unversioned; refresh them with the commands in `scripts/validate_manifests.py`,
 run from the repository root.
 
-CI runs these same scripts. All four validate scripts run on pull requests and
+CI runs these same scripts, with devenv installed from the nixpkgs revision in
+`devenv.lock`. All four validate scripts run on pull requests and
 pushes to `main`; `audit-workflows` runs only when a workflow or `devenv.lock` changes,
 and in CI it gets a token, so it can run online audits a local run skips.
