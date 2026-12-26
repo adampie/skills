@@ -1,0 +1,15 @@
+---
+description: Stack the changes that depend on each other and keep an unrelated config file out of the stack
+tags: [commit]
+max_turns: 40
+timeout_seconds: 900
+allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+---
+
+break this up into layers for review
+
+The repository is ./shop.
+
+How this machine is set up:
+- Run `. ../env.sh` in ./shop at the start of every shell command. It puts gh on the PATH.
+- Nobody is here to answer questions. When you need an answer or a go-ahead from me, make that question your final message.

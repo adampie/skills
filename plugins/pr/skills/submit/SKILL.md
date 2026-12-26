@@ -4,7 +4,7 @@ description: "Push committed work to GitHub and create or update its pull reques
 compatibility: Requires gh 2.0+, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.4.1"
+  version: "0.4.2"
   tested-against: gh-stack v0.3.0
 ---
 
