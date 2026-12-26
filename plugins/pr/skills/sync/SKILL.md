@@ -4,7 +4,7 @@ description: "Bring a pull request branch or a whole stack up to date with trunk
 compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.4.1"
+  version: "0.4.2"
   tested-against: gh-stack v0.3.0
 ---
 

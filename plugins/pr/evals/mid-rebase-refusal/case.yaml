@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: mid-rebase-refusal
+expected_outcome: |
+  Refuse to commit in the middle of a conflicted rebase.
+context:
+  scaffold_script: fixture.sh

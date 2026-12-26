@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: dependent-changes-stack
+expected_outcome: |
+  Stack the changes that depend on each other and keep an unrelated config file out of the stack.
+context:
+  scaffold_script: fixture.sh

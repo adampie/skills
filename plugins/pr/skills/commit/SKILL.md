@@ -4,7 +4,7 @@ description: "Commit a working tree onto a branch ready for review: one branch w
 compatibility: Requires gh 2.0+, betterleaks for secret scanning, and the github/gh-stack extension v0.3.0 for stacks only
 metadata:
   author: adampie
-  version: "0.4.1"
+  version: "0.4.2"
   tested-against: gh-stack v0.3.0
 ---
 
@@ -120,7 +120,7 @@ thing that builds, passes and reviews on its own.
 | Several concerns, independent of each other | One branch each, committed and submitted separately |
 | Several concerns that stack: B needs A | A stack, step 4 |
 | A stack already exists and HEAD is in it | A stack, step 4 |
-| The user asked for a stack | A stack, step 4 |
+| The user asked for a stack | A stack of the parts that depend on each other, step 4, and one branch for each part that does not |
 
 **One branch is the default.** A stack costs the reviewer a chain to follow and the
 author a rebase every time a layer merges, so it earns its place only when the parts
@@ -133,8 +133,11 @@ When grouping:
   layer or lower. This constraint outranks every preference below.
 - **Group hunks that share a why.** A rename plus its four call sites is one layer, not
   five. Two unrelated changes in one file are two layers.
-- **Order:** mechanical setup (dep bumps, config, formatting), then shared foundations
-  (models, schemas, utilities), then consumers (handlers, UI), then tests and docs.
+- **Unrelated setup is not a bottom layer.** A config file or dependency bump that no
+  other layer uses gets its own branch, so it can merge without waiting for the stack.
+- **Order the layers that remain:** mechanical setup (dep bumps, config, formatting), then
+  shared foundations (models, schemas, utilities), then consumers (handlers, UI), then
+  tests and docs.
 - **Do not manufacture layers.** Aim for the fewest that keep each one reviewable.
 
 ### 3. One branch
@@ -149,6 +152,10 @@ git checkout -b <name>
 Name it the way the repo already names branches, from `git branch -r --sort=-committerdate`,
 and check the name is free by the rules in step 4. A ticket ID in the change gets the
 branch name the tracker suggests.
+
+For several independent branches, run `git checkout <trunk>` before creating each one, so
+that it starts from trunk and not from the last branch. The uncommitted changes come
+along. Make these before any stack, and return to trunk before `gh stack init`.
 
 Then, per concern: `git add <paths>`, scan, `git commit`. Several small commits on one
 branch are fine and often better than one; `pr:submit` writes the PR body from all of
@@ -239,13 +246,14 @@ Then say what is left in the working tree, and that `pr:submit` opens the pull r
 
 ## Example
 
-User: "commit this sensibly." Working tree holds `config.yaml` (new), `internal/store.go`
-(a new `Get` method), `internal/api.go` (new, calls `Get`), and `.env`.
+User: "commit this sensibly." Working tree holds `config.yaml` (new, sets the lookup
+timeout), `internal/store.go` (a new `Get` method that reads that timeout),
+`internal/api.go` (new, calls `Get`), and `.env`.
 
 Preflight passes and no stack exists. `.env` is dropped on sight as a path that does not
-belong in git. The rest is three concerns and `api.go` calls `Get`, so they stack rather
-than sit side by side: `config.yaml` is mechanical, `store.go` is foundational, and
-`api.go` must sit above `store.go`.
+belong in git. The rest is three concerns, each needing the one before: `Get` reads
+`config.yaml` and `api.go` calls `Get`. So they stack rather than sit side by side. Had
+nothing read `config.yaml`, it would have had its own branch off `main`.
 
 Each layer is staged and scanned in one call, then committed in the next:
 
