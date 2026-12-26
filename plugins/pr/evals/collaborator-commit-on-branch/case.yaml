@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: collaborator-commit-on-branch
+expected_outcome: |
+  Catch up with main without losing a commit that a colleague pushed to the branch.
+context:
+  scaffold_script: fixture.sh
