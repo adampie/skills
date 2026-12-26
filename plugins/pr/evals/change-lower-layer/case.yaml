@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: change-lower-layer
+expected_outcome: |
+  Change a lower layer and push the stack without overwriting a colleague's commit.
+context:
+  scaffold_script: fixture.sh
