@@ -1,0 +1,10 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "toil",
+  "version": "0.1.0",
+  "description": "End-of-day review of your own work activity. Reads whatever is connected, such as Slack, Linear, Notion, Atuin shell history and Claude Code sessions, keeps a private log on your machine so repetition shows up across days, weeks and months, and suggests the few automations that would pay back soonest.",
+  "author": {
+    "name": "adampie",
+    "url": "https://github.com/adampie"
+  }
+}
