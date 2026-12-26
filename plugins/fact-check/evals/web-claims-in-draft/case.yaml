@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: web-claims-in-draft
+expected_outcome: |
+  Find the two false claims in a draft, and look up the current position for the rest.
+context:
+  scaffold_script: fixture.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pinned-dependency
+expected_outcome: |
+  Judge a claim about a dependency at the version the lockfile pins, not the current one.
+context:
+  scaffold_script: fixture.sh
