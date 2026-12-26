@@ -9,6 +9,8 @@ plugins/<plugin>/
   skills/<skill>/SKILL.md          # one directory per skill
   references/<topic>.md            # optional, shared by the plugin's skills
   agents/<agent>.md                # optional subagents
+  evals/<case>/                    # optional, cases for claude plugin eval
+scripts/                           # the validators and their vendored schemas
 ```
 
 A skill's own `references/` sits inside its directory. Rules that several
@@ -18,13 +20,22 @@ skills in one plugin must apply identically go in the plugin-level
 
 ## Adding a plugin
 
-The `upskill` skill does this for you: ask Claude to create a skill and it
-scaffolds the plugin, writes the `SKILL.md`, and registers the plugin here.
+Write and test the skill itself with Anthropic's `skill-creator` skill. It does
+not know this repository, so the rules below win where the two differ.
 
-By hand, create `plugins/<name>/.claude-plugin/plugin.json` with `$schema`,
+Create `plugins/<name>/.claude-plugin/plugin.json` with `$schema`,
 `name` matching the directory, `version`, and `description`, add the skills
 under `skills/<skill>/SKILL.md`, then register the plugin in
-`marketplace.json`.
+`marketplace.json`. Add a skill to an existing plugin when it is a sibling of
+the skills already there.
+
+In each `SKILL.md`, `name` must match the skill's directory, and every
+`metadata` value must be a quoted string.
+
+Put test cases in `plugins/<plugin>/evals/`, not in the skill's own directory
+where `skill-creator` puts them. `validate-versions` ignores only the plugin's
+`evals/`, so a case anywhere else forces a version bump. Keep `skill-creator`
+workspaces and packaged `.skill` files out of commits.
 
 A change to a skill must raise `version` in its `plugin.json`, because installed
 copies update only when the version does. Set `metadata.version` in each of the
@@ -66,13 +77,10 @@ The four validate scripts check different things:
   each plugin's own `evals/` directory, and fails when a plugin changed and its
   version did not go up.
 
-`validate-manifests` and `validate-skills` run the checkers bundled with the
-`upskill` skill. Skill rules are shared with the scaffolder, so a generated
-skill cannot fail validation on creation. The schemas are vendored under the
-skill's `assets/schemas/` because the schemastore URLs are unversioned; refresh
-them with the commands in
-`plugins/upskill/skills/upskill/scripts/validate_manifests.py`, run from that
-script's skill directory.
+`validate-manifests` and `validate-skills` run the checkers in `scripts/`. The
+schemas are vendored under `scripts/schemas/` because the schemastore URLs are
+unversioned; refresh them with the commands in `scripts/validate_manifests.py`,
+run from the repository root.
 
 CI runs these same scripts. All four validate scripts run on pull requests and
 pushes to `main`; `audit-workflows` runs only when a workflow or `devenv.lock` changes,

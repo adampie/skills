@@ -1,12 +1,8 @@
-"""Agent Skills format rules, shared by the scaffolder and the validator.
+"""Agent Skills format rules, used by validate_skill.py.
 
-Kept in one module so a rule cannot be enforced at creation but not at
-validation, or the reverse. Standard library only: these are string and length
-checks, and the scaffolder must run without provisioning an environment.
-
-Rules marked CLAUDE are Anthropic's rather than the specification's. They are
-enforced because skills here target Claude, and are separated so they can be
-dropped if that stops being true. See references/platform.md.
+From https://agentskills.io/specification. Rules marked CLAUDE are Anthropic's
+rather than the specification's. They are enforced because skills here target
+Claude, and are separated so they can be dropped if that stops being true.
 """
 
 from __future__ import annotations
