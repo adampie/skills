@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: recurring
+expected_outcome: |
+  Today's metrics copy joins its existing pattern and is suggested because the log shows it keeps coming back. The dismissed suggestion stays dismissed, and the release notes automation that was marked done is reported as not working.
+context:
+  scaffold_script: fixture.sh
