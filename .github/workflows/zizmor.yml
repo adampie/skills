@@ -34,7 +34,8 @@ jobs:
         with:
           name: devenv
       - name: Install devenv
-        run: nix profile add nixpkgs#devenv
+        # From the locked nixpkgs: the latest one can carry a devenv that does not build.
+        run: nix profile add "github:NixOS/nixpkgs/$(jq -er .nodes.nixpkgs.locked.rev devenv.lock)#devenv"
       # zizmor's online audits need a token; the built-in one is enough.
       - name: Audit workflows with zizmor
         env:
