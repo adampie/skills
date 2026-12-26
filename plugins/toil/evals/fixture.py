@@ -52,6 +52,11 @@ def at(fraction, seconds=0):
     return START + SPAN * fraction + timedelta(seconds=seconds)
 
 
+def on(back, hour, minute=0, seconds=0):
+    """A time on an earlier day, however late today it is."""
+    return MIDNIGHT - timedelta(days=back) + timedelta(hours=hour, minutes=minute, seconds=seconds)
+
+
 def utc(when):
     return when.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
@@ -152,6 +157,19 @@ elif CASE == "quiet-day":
     ran(at(0.75), "vim docs/sharding.md", seconds=2400)
     said(at(0.6), "#eng-payments", "Writing up sharding options, would like your view on hot merchants, Ana")
     said(at(0.65), "#random", "that cake was excellent")
+elif CASE == "backfill":
+    # Three days with nothing logged. The same export happens on each, with
+    # different file names, and is never frequent enough on one day alone.
+    for back, partner in ((3, "northwind"), (2, "contoso"), (1, "fabrikam")):
+        ran(on(back, 10), f"psql $PAYMENTS_DB -f queries/refunds.sql > {partner}.csv", seconds=30)
+        ran(on(back, 10, 1), f"vim {partner}.csv", seconds=480)
+        ran(on(back, 10, 10), f"scp {partner}.csv sftp.{partner}.example:/in/", seconds=5)
+        said(on(back, 10, 12), "#partner-refunds", f"Refund file for {partner} is uploaded")
+    for back, text in ((3, "why is the ledger test flaky"), (2, "sketch the merchant limits table"),
+                       (1, "review my merchant limits migration")):
+        for i in range(3):
+            asked(on(back, 14, i * 8), text if i == 0 else "go on")
+    ran(on(2, 16), "make deploy-staging", seconds=380)
 else:
     sys.exit(f"unknown case {CASE}")
 
