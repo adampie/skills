@@ -105,4 +105,7 @@ this. The script uses the `opus` model, stops starting runs at an estimated 20 U
 plugin, and fails when a case scores below 0.8. Any `claude plugin eval` flag after the plugin
 names overrides these.
 
+On Linux the script keeps each run in `~/.cache/plugin-evals`, because the eval sandbox makes a
+workspace under `/tmp` read-only and every case that writes a file then fails.
+
 The `pr` cases also need `betterleaks` and the gh-stack extension installed.

@@ -96,6 +96,10 @@
           echo "No plugin differs from origin/main. Name one to evaluate it anyway."
           exit 0
         fi
+        if [ "$(uname)" = Linux ]; then
+          export TMPDIR="''${XDG_CACHE_HOME:-$HOME/.cache}/plugin-evals"
+          mkdir -p "$TMPDIR" || exit 1
+        fi
         failed=0
         for name in "''${names[@]}"; do
           dir=plugins/$name

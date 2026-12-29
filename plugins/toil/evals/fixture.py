@@ -201,5 +201,6 @@ for command in (["init", "-q"], ["config", "user.email", "sam@example.com"], ["c
                 ["add", "."], ["commit", "-qm", "Work on the ledger"]):
     subprocess.run(["git", "-C", str(repo), *command], check=True)
 
+(ROOT / ".gitignore").write_text("toil-log/\n")
 (ROOT / "env.sh").write_text(
     f'export PATH="{ROOT}/bin:$PATH"\nexport CLAUDE_CONFIG_DIR="{ROOT}/claude"\nexport TOIL_HOME="{ROOT}/toil-log"\n')
