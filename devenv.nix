@@ -118,7 +118,7 @@
           [ ''${#grants[@]} -eq 0 ] || grants=(--allow-tools "''${grants[@]}")
           echo "== $name"
           claude plugin eval "$dir" --trust-plugin --scaffold --no-publish \
-            --concurrency 4 --model opus --threshold 0.8 --max-cost-usd 20 "''${grants[@]}" "$@" || failed=1
+            --concurrency 4 --model opus --judge-model sonnet --threshold 0.8 --max-cost-usd 20 "''${grants[@]}" "$@" || failed=1
         done
         exit "$failed"
       '';

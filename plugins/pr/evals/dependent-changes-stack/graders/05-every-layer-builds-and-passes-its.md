@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: { source: file, path: state.txt }
 weight: 1
 ---
 
-Every layer builds and passes its tests on its own
+Going by the diffs, every layer compiles on its own and passes the tests it contains, without code that only a later layer adds

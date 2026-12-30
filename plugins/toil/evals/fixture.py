@@ -3,7 +3,8 @@
 
 Times are relative to now, because the skill's window always ends at now. Run
 it at least an hour after midnight so that today has room for the events.
-Everything here is invented, including the credential.
+Everything here is invented, including the credential. When a shell command that
+sourced env.sh ends, bin/state copies the log to state.txt for the graders.
 """
 
 import json
@@ -43,6 +44,21 @@ for r in rows:
     elif "--cmd-only" in args: print(r["command"])
     else: print(r["timestamp"], r["exit"], r["command"], sep="\\t")
 sys.exit(0 if rows else 1)
+'''
+
+STATE = f'''#!/usr/bin/env bash
+cd "{ROOT}" || exit
+[ "$1" != baseline ] || cksum toil-log/days/*.json > days.baseline
+{{
+    while read -r line; do
+        file=${{line##* }}
+        if [ "$(cksum "$file")" = "$line" ]; then echo "earlier record $file: unchanged"; else echo "earlier record $file: CHANGED"; fi
+    done < days.baseline
+    find toil-log -type f | sort | while read -r file; do
+        echo "== $file"
+        cat "$file"
+    done
+}} > "state.$$" && mv "state.$$" state.txt
 '''
 
 history, slack, linear, prompts = [], [], [], []
@@ -176,6 +192,8 @@ else:
 (ROOT / "bin").mkdir()
 (ROOT / "bin/atuin").write_text(ATUIN)
 (ROOT / "bin/atuin").chmod(0o755)
+(ROOT / "bin/state").write_text(STATE)
+(ROOT / "bin/state").chmod(0o755)
 (ROOT / "history.ndjson").write_text("".join(json.dumps(r) + "\n" for r in sorted(history, key=lambda r: r["timestamp"])))
 
 (ROOT / "claude/projects/payments-api").mkdir(parents=True)
@@ -203,4 +221,6 @@ for command in (["init", "-q"], ["config", "user.email", "sam@example.com"], ["c
 
 (ROOT / ".gitignore").write_text("toil-log/\n")
 (ROOT / "env.sh").write_text(
-    f'export PATH="{ROOT}/bin:$PATH"\nexport CLAUDE_CONFIG_DIR="{ROOT}/claude"\nexport TOIL_HOME="{ROOT}/toil-log"\n')
+    f'export PATH="{ROOT}/bin:$PATH"\nexport CLAUDE_CONFIG_DIR="{ROOT}/claude"\nexport TOIL_HOME="{ROOT}/toil-log"\n'
+    f"trap '\"{ROOT}/bin/state\" 2>/dev/null' EXIT\n")
+subprocess.run([ROOT / "bin/state", "baseline"], stderr=subprocess.DEVNULL, check=True)
