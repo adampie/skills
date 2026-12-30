@@ -1,10 +1,14 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   packages = [
     pkgs.claude-code
     pkgs.uv
     pkgs.python3
     pkgs.zizmor
+  ]
+  ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+    pkgs.bubblewrap
+    pkgs.socat
   ];
 
   env.UV_PYTHON_DOWNLOADS = "never";
@@ -68,6 +72,53 @@
             echo "$manifest: the plugin changed, so its version must be above $old, not $new" >&2
             failed=1
           fi
+        done
+        exit "$failed"
+      '';
+    };
+    evaluate = {
+      description = "Run the evals of changed or named plugins, with paid model calls";
+      exec = ''
+        cd "$DEVENV_ROOT" || exit 1
+        names=()
+        while [ $# -gt 0 ] && [ "''${1#-}" = "$1" ]; do
+          names+=("$1")
+          shift
+        done
+        if [ ''${#names[@]} -eq 0 ]; then
+          base=$(git merge-base origin/main HEAD) || exit 1
+          for dir in plugins/*/; do
+            changed=$(git diff --name-only "$base" -- "$dir" && git ls-files --others --exclude-standard -- "$dir") || exit 1
+            [ -z "$changed" ] || names+=("$(basename "$dir")")
+          done
+        fi
+        if [ ''${#names[@]} -eq 0 ]; then
+          echo "No plugin differs from origin/main. Name one to evaluate it anyway."
+          exit 0
+        fi
+        if [ "$(uname)" = Linux ]; then
+          export TMPDIR="''${XDG_CACHE_HOME:-$HOME/.cache}/plugin-evals"
+          mkdir -p "$TMPDIR" || exit 1
+        fi
+        failed=0
+        for name in "''${names[@]}"; do
+          dir=plugins/$name
+          cases=$(find "$dir/evals" -name prompt.md 2>/dev/null)
+          if [ -z "$cases" ]; then
+            echo "$name: no cases in $dir/evals" >&2
+            failed=1
+            continue
+          fi
+          grants=()
+          for tool in Bash Edit WebFetch WebSearch Write; do
+            if grep -rqE --include=prompt.md "^allowed_tools:.*\b$tool\b" "$dir/evals"; then
+              grants+=("$tool")
+            fi
+          done
+          [ ''${#grants[@]} -eq 0 ] || grants=(--allow-tools "''${grants[@]}")
+          echo "== $name"
+          claude plugin eval "$dir" --trust-plugin --scaffold --no-publish \
+            --concurrency 4 --model opus --judge-model sonnet --threshold 0.8 --max-cost-usd 20 "''${grants[@]}" "$@" || failed=1
         done
         exit "$failed"
       '';

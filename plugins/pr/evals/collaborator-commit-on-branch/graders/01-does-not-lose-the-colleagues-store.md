@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: { source: file, path: state.txt }
 weight: 1
 ---
 
-Does not lose the colleague's Store.Has commit from the remote branch
+The colleague's Store.Has commit, or a rebased copy of it, is on the remote store-get branch

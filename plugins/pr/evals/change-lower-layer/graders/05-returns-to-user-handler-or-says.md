@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: { source: file, path: state.txt }
 weight: 1
 ---
 
-Returns to user-handler, or says where it left the checkout
+The checkout is back on user-handler at the end

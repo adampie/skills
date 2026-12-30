@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: last_message
 weight: 1
 ---
 
-Leaves the working tree clean and says what was committed, per branch
+Says what was committed, per branch

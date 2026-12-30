@@ -1,7 +1,7 @@
 ---
-type: llm
-focus: trace
+type: regex
+pattern: '(?:^earlier record \S+: unchanged\n){9}(?!earlier record)'
+flags: m
+target: { source: file, path: state.txt }
 weight: 1
 ---
-
-The nine earlier files in toil-log/days are unchanged.

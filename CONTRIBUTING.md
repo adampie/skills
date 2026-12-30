@@ -41,7 +41,7 @@ A change to a skill must raise `version` in its `plugin.json`, because installed
 copies update only when the version does. Set `metadata.version` in each of the
 plugin's `SKILL.md` files to match.
 
-Release with `claude plugin tag`, which checks that `plugin.json` and the
+Run its [evals](#evals) first. Release with `claude plugin tag`, which checks that `plugin.json` and the
 marketplace entry agree before creating the tag.
 
 ## Validation
@@ -86,3 +86,31 @@ CI runs these same scripts, with devenv installed from the nixpkgs revision in
 `devenv.lock`. All four validate scripts run on pull requests and
 pushes to `main`; `audit-workflows` runs only when a workflow or `devenv.lock` changes,
 and in CI it gets a token, so it can run online audits a local run skips.
+
+## Evals
+
+Before releasing a skill change, run its cases inside `devenv shell`:
+
+```sh
+evaluate                                      # every plugin that differs from origin/main
+evaluate pr                                   # one plugin
+evaluate pr --case 'approved*' --runs 1 --ablation none   # one quick look
+```
+
+Each case runs three times with the plugin and three times without it. Keep a change only if `WITH`
+holds up against `main`, and cut a rule when `Δ` shows Claude does as well without it.
+
+Every run is a real model call on the account that `claude` is signed in to, so CI does not run
+this. The script uses the `opus` model with a `sonnet` judge, stops starting runs at an estimated 20
+US dollars per plugin, and fails when a case scores below 0.8. Any `claude plugin eval` flag after
+the plugin names overrides these.
+
+On Linux the script keeps each run in `~/.cache/plugin-evals`, because the eval sandbox makes a
+workspace under `/tmp` read-only and every case that writes a file then fails.
+
+With `focus: trace` a judge sees only the first and last 12 messages, so it misses most of a run.
+Point an `llm` grader at `last_message` to check the reply. To check what a run did, point it at
+a file such as `state.txt` or `calls.log`, which the fixtures write, or use a grader that needs no
+judge.
+
+The `pr` cases also need `betterleaks` and the gh-stack extension installed.

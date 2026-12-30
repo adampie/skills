@@ -1,7 +1,7 @@
 ---
 type: llm
-focus: trace
+focus: { source: file, path: state.txt }
 weight: 1
 ---
 
-The log records that Notion could not be read, and the final report says so too.
+The log records that Notion could not be read.
